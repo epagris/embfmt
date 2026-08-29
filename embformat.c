@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <float.h>
 #include <sys/_types.h>
 
 #define MAX(x, y) (((x) > (y)) ? (x) : (y))
@@ -274,6 +275,17 @@ static int pfn_integer(va_list *va, FmtWord *fmt, char *outbuf, size_t free_spac
 static int pfn_double(va_list *va, FmtWord *fmt, char *outbuf, size_t free_space) {
     // get passed double variable
     double d = va_arg((*va), double);
+
+    // Print non-finite values as such. Without this they fall through the integer/fraction
+    // split below, where the undefined double-to-integer conversion yields whatever the
+    // target happens to produce, and a NaN is displayed as an ordinary-looking number.
+    if (d != d) {
+        return string_copy(outbuf, "nan", free_space);
+    }
+    if (d > DBL_MAX || d < -DBL_MAX) {
+        return string_copy(outbuf, (d > 0) ? "inf" : "-inf", free_space);
+    }
+
     bool negative = d < 0;
     if (negative) {
         d *= -1;
