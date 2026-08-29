@@ -323,9 +323,10 @@ static int pfn_double(va_list *va, FmtWord *fmt, char *outbuf, size_t free_space
     double frac_extended = d_frac * powerf(10, fmt->precision + 1);
     uint64_t frac_part = round_to_base((uint64_t)frac_extended, 10) / 10;
 
-    // if rounding results a new integer digit
+    // If rounding carried into a new integer digit, remove that digit's worth from the
+    // fraction -- which is 10^precision, not 10.
     uint32_t additional_integer = frac_part / power(10, fmt->precision);
-    frac_part -= additional_integer * 10;
+    frac_part -= additional_integer * power(10, fmt->precision);
     int_part += additional_integer;
 
     // print integer part
