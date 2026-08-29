@@ -574,6 +574,9 @@ static int process_format_word(char *str, FmtWord *word, int *rewind) {
     if (*str == 'l') {
         word->length = LEN_LONG;
         str++;
+        if (*str == 'l') { // "ll": already handled as 64-bit by LEN_LONG
+            str++;
+        }
     }
 
     // 5.: get type from the designator
