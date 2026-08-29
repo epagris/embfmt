@@ -291,20 +291,30 @@ static int pfn_double(va_list *va, FmtWord *fmt, char *outbuf, size_t free_space
         d *= -1;
     }
 
+    // Normalize FIRST, then round. The other order adds a rounding constant sized for the
+    // fixed-point form to a value that has not been scaled yet, so anything smaller than that
+    // constant is swallowed by it.
+    int exponent = 0;
+    if (fmt->type == DOUBLE_EXPONENTIAL) {
+        if (d != 0.0) { // a zero mantissa never enters [1,10): the loop would not terminate
+            double q = d < 1.0 ? 10.0 : 0.1; // quotient
+            int d_exp = d < 1.0 ? -1 : 1;    // shift per iteration in exponent
+            while (!(d >= 1.0 && d < 10.0)) {
+                d *= q;
+                exponent += d_exp;
+            }
+        }
+    }
+
     // round to requested precision if trucation is not instructed
     if (fmt->type != DOUBLE_TRUNCATE) {
         double r = 0.51 * powerf(10, -(fmt->precision + 1));
         d += r;
-    }
 
-    // normalize if exponential form is required
-    int exponent = 0;
-    if (fmt->type == DOUBLE_EXPONENTIAL) {
-        double q = d < 1.0 ? 10.0 : 0.1; // quotient
-        int d_exp = d < 1.0 ? -1 : 1;    // shift per iteration in exponent
-        while (!(d >= 1.0 && d < 10.0)) {
-            d *= q;
-            exponent += d_exp;
+        // rounding can carry the mantissa out of [1,10), e.g. 9.9999999 -> 10.00000005
+        if (fmt->type == DOUBLE_EXPONENTIAL && d >= 10.0) {
+            d *= 0.1;
+            exponent++;
         }
     }
 
